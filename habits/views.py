@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from django.db.models import F, Q
 from django.contrib import messages
 from django.views.decorators.cache import never_cache
+import random
 
 def register_view(request):
     if request.method == "POST":
@@ -39,43 +40,141 @@ def home(request):
 def contacte(request):
     return render(request, 'habits/contacte.html')
 
-#NeverCache per quan es deslogeja, no poder tornar enrere
+@login_required
+def delete_habit(request, habit_id):
+
+    habit = get_object_or_404(
+        Habit,
+        id=habit_id,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        habit.delete()
+        messages.success(request, "Hàbit eliminat correctament")
+
+    return redirect("edit_habits")
+
+#evita tornar enrere despres de tancar sessio
 
 @never_cache
 @login_required
 def dashboard(request):
-    
+
     user = request.user
     today = date.today()
 
-    #obtenir habits actius de l'usuari
-    user_habits = UserHabit.objects.filter(user=user).select_related("habit")
+    #dia actual de la setmana
+    #0 dilluns, 6 diumenge
+    today_weekday = str(today.weekday())
 
+    #habits actius de l'usuari
+    user_habits = UserHabit.objects.filter(
+        user=user
+    ).select_related("habit")
 
-    #assegurar un tracking per cada UserHabit amb data d'avui
+    #habits programats per avui
+    today_user_habits = []
+
     for uh in user_habits:
-        HabitTracking.objects.get_or_create(user_habit=uh, date=today)
 
-    #obtenir trackings d'avui
+        habit_days = uh.days.split(",")
+
+        if today_weekday in habit_days:
+            today_user_habits.append(uh)
+
+    #crear registres d'avui
+    for uh in today_user_habits:
+
+        if uh.habit.habit_type == "boolean":
+
+            HabitTracking.objects.get_or_create(
+                user_habit=uh,
+                date=today,
+                defaults={"progress": -1}
+            )
+
+        else:
+
+            HabitTracking.objects.get_or_create(
+                user_habit=uh,
+                date=today
+            )
+
+    #registres dels habits d'avui
     habit_trackings = HabitTracking.objects.filter(
-        user_habit__user=user,
+        user_habit__in=today_user_habits,
         date=today
-    ).select_related("user_habit", "user_habit__habit")
+    ).select_related(
+        "user_habit",
+        "user_habit__habit"
+    )
 
-
+    #calcular percentatge
     for t in habit_trackings:
+
         goal = t.user_habit.goal if t.user_habit.goal > 0 else 1
+
         percentage = int((t.progress / goal) * 100)
+
         if percentage > 100:
             percentage = 100
+
         t.percentage = percentage
 
-    #habits completats amb data d'avui
-    completed = HabitTracking.objects.filter(
-        user_habit__user=user,
-        date=today,
-        progress__gte=F('user_habit__goal')
+
+        #missatges pels habits de quantitat
+        if t.user_habit.habit.habit_type != "boolean":
+
+            if percentage == 0:
+
+                messages_list = [
+                    "Encara ets a temps de començar!",
+                    "Comença avui, cada pas compta!"
+                ]
+
+            elif percentage < 25:
+
+                messages_list = [
+                    "Bon començament, continua així!",
+                    "Ja has fet el primer pas!"
+                ]
+
+            elif percentage < 50:
+
+                messages_list = [
+                    "Vas per bon camí!",
+                    "Continua així, cada vegada queda menys!"
+                ]
+
+            elif percentage < 75:
+
+                messages_list = [
+                    "Ja has superat la meitat!",
+                    "Molt bé, segueix mantenint el ritme!"
+                ]
+
+            elif percentage < 100:
+
+                messages_list = [
+                    "Et queda molt poc!",
+                    "Gairebé ho tens, una mica més!"
+                ]
+
+            else:
+
+                messages_list = [
+                    "Objectiu completat avui!",
+                    "Molt bé, objectiu aconseguit!"
+                ]
+
+            t.motivational_message = random.choice(messages_list)
+
+    #habits completats avui
+    completed = habit_trackings.filter(
+        progress__gte=F("user_habit__goal")
     ).count()
+
     return render(request, "habits/dashboard.html", {
         "habit_trackings": habit_trackings,
         "completed": completed,
@@ -89,33 +188,59 @@ def estadistiques(request):
     user = request.user
     today = date.today()
 
-    #obtenir habits actius de l'usuari
+    #habits de l'usuari
     user_habits = UserHabit.objects.filter(
         user=user
     ).select_related("habit")
 
-    #obtenir trackings d'avui
-    habit_trackings = HabitTracking.objects.filter(
-        user_habit__user=user,
-        date=today
-    ).select_related("user_habit", "user_habit__habit")
+    #dia actual de la setmana
+    today_weekday = str(today.weekday())
 
-    #si el progress es major o igual a la goal, conta 1 més com a completat
+    #habits programats per avui
+    today_user_habits = []
+
+    for uh in user_habits:
+
+        habit_days = uh.days.split(",")
+
+        if today_weekday in habit_days:
+            today_user_habits.append(uh)
+
+
+    #registres d'avui
+    habit_trackings = HabitTracking.objects.filter(
+        user_habit__in=today_user_habits,
+        date=today
+    ).select_related(
+        "user_habit",
+        "user_habit__habit"
+    )
+
+
+    #habits completats avui
     completed = habit_trackings.filter(
-        progress__gte=F('user_habit__goal')
+        progress__gte=F("user_habit__goal")
     ).count()
 
-    #conta el total d'habits
+
+    #total d'habits d'avui
     total = habit_trackings.count()
 
-    #percentatge dividint el total per mostrar a l'estadística
+
+    #percentatge completat avui
     if total > 0:
-        percentage = int((completed / total) * 100)
+
+        percentage = int(
+            (completed / total) * 100
+        )
+
     else:
+
         percentage = 0
 
 
-    #registres dels últims 7 dies
+    #ultims 7 dies
+
     last_trackings = HabitTracking.objects.filter(
         user_habit__user=user,
         date__range=[
@@ -128,30 +253,52 @@ def estadistiques(request):
     )
 
 
-    #crear els 7 dies de l'historial
     history = []
+
 
     for i in range(6, -1, -1):
 
         day = today - timedelta(days=i)
 
-        day_trackings = [
-            tracking for tracking in last_trackings
-            if tracking.date == day
+        day_weekday = str(
+            day.weekday()
+        )
+
+
+        #habits programats aquell dia
+        scheduled_habits = [
+            uh
+            for uh in user_habits
+            if day_weekday in uh.days.split(",")
         ]
+
+
+        #registres d'aquell dia
+        day_trackings = [
+            tracking
+            for tracking in last_trackings
+            if tracking.date == day
+            and tracking.user_habit in scheduled_habits
+        ]
+
 
         if day_trackings:
 
-            total_day = len(day_trackings)
+            total_day = len(
+                day_trackings
+            )
 
             completed_day = sum(
-                1 for tracking in day_trackings
-                if tracking.progress >= tracking.user_habit.goal
+                1
+                for tracking in day_trackings
+                if tracking.progress
+                >= tracking.user_habit.goal
             )
 
             percentage_day = int(
                 (completed_day / total_day) * 100
             )
+
 
             history.append({
                 "date": day,
@@ -160,6 +307,7 @@ def estadistiques(request):
                 "total": total_day,
                 "percentage": percentage_day,
             })
+
 
         else:
 
@@ -172,21 +320,173 @@ def estadistiques(request):
             })
 
 
-    return render(request, 'habits/estadistiques.html', {
+    #mitjana ultims 7 dies
+
+    days_with_data = [
+        day["percentage"]
+        for day in history
+        if day["has_data"]
+    ]
+
+
+    if days_with_data:
+
+        current_average = int(
+            sum(days_with_data)
+            / len(days_with_data)
+        )
+
+    else:
+
+        current_average = 0
+
+
+    #7 dies anteriors
+
+    previous_trackings = HabitTracking.objects.filter(
+        user_habit__user=user,
+        date__range=[
+            today - timedelta(days=13),
+            today - timedelta(days=7)
+        ]
+    ).select_related(
+        "user_habit",
+        "user_habit__habit"
+    )
+
+
+    previous_percentages = []
+
+
+    for i in range(13, 6, -1):
+
+        day = today - timedelta(days=i)
+
+        day_weekday = str(
+            day.weekday()
+        )
+
+
+        #habits programats aquell dia
+        scheduled_habits = [
+            uh
+            for uh in user_habits
+            if day_weekday in uh.days.split(",")
+        ]
+
+
+        #registres d'aquell dia
+        day_trackings = [
+            tracking
+            for tracking in previous_trackings
+            if tracking.date == day
+            and tracking.user_habit in scheduled_habits
+        ]
+
+
+        if day_trackings:
+
+            total_day = len(
+                day_trackings
+            )
+
+            completed_day = sum(
+                1
+                for tracking in day_trackings
+                if tracking.progress
+                >= tracking.user_habit.goal
+            )
+
+            percentage_day = int(
+                (completed_day / total_day) * 100
+            )
+
+            previous_percentages.append(
+                percentage_day
+            )
+
+
+    #mitjana de la setmana anterior
+    if previous_percentages:
+
+        previous_average = int(
+            sum(previous_percentages)
+            / len(previous_percentages)
+        )
+
+        trend_difference = (
+            current_average
+            - previous_average
+        )
+
+    else:
+
+        previous_average = None
+        trend_difference = None
+
+
+    return render(request, "habits/estadistiques.html", {
+
         "user_habits": user_habits,
         "habit_trackings": habit_trackings,
+
         "completed": completed,
         "total": total,
         "percentage": percentage,
+
         "history": history,
+
+        "current_average": current_average,
+        "previous_average": previous_average,
+        "trend_difference": trend_difference,
     })
+
+
+@login_required
+def set_habit_progress(request, tracking_id):
+
+    tracking = get_object_or_404(
+        HabitTracking,
+        id=tracking_id,
+        user_habit__user=request.user
+    )
+
+    if request.method == "POST":
+
+        progress_value = request.POST.get("progress", "0")
+
+        try:
+            progress = int(progress_value)
+
+            #evitar valors negatius
+            if progress < 0:
+                progress = 0
+
+            #evitar superar l'objectiu
+            if progress > tracking.user_habit.goal:
+                progress = tracking.user_habit.goal
+
+            tracking.progress = progress
+            tracking.save()
+
+        except (ValueError, TypeError):
+            pass
+
+    if request.POST.get("from") == "detail":
+        return redirect(
+            "habit_detail",
+            tracking_id=tracking_id
+        )
+
+    return redirect("dashboard")
+
 
 @never_cache
 @login_required
 def edit_habits(request):
     user = request.user
 
-    #obtenir habits generals i els creats pel propi usuari
+    #habits generals i de l'usuari
     habits = Habit.objects.filter(
         Q(user__isnull=True) | Q(user=user)
     )
@@ -194,36 +494,127 @@ def edit_habits(request):
     user_habits = UserHabit.objects.filter(user=user)
     selected_ids = [uh.habit.id for uh in user_habits]
 
+    #valors per defecte
+    default_values = {
+        "Hidratació": {
+            "goal": 2,
+            "unit": "litres",
+        },
+        "Alimentació": {
+            "goal": 1800,
+            "unit": "kcal",
+        },
+        "Exercici": {
+            "goal": 5,
+            "unit": "km",
+        },
+        "Descans": {
+            "goal": 8,
+            "unit": "hores",
+        },
+    }
+
+    #configuracio de cada habit
+    user_habits_dict = {
+        uh.habit.id: uh
+        for uh in user_habits
+    }
+
+    #valors del formulari
+    for habit in habits:
+
+        user_habit = user_habits_dict.get(habit.id)
+
+        if user_habit:
+
+            if (
+                habit.name in default_values
+                and user_habit.goal == 1
+                and user_habit.unit == "unitats"
+            ):
+                habit.display_goal = default_values[habit.name]["goal"]
+                habit.display_unit = default_values[habit.name]["unit"]
+
+            else:
+                habit.display_goal = user_habit.goal
+                habit.display_unit = user_habit.unit
+
+            #dies configurats
+            habit.display_days = user_habit.days.split(",")
+
+        elif habit.name in default_values:
+
+            habit.display_goal = default_values[habit.name]["goal"]
+            habit.display_unit = default_values[habit.name]["unit"]
+
+            #tots els dies per defecte
+            habit.display_days = [
+                "0", "1", "2", "3", "4", "5", "6"
+            ]
+
+        else:
+
+            habit.display_goal = ""
+            habit.display_unit = ""
+
+            #habits nous tots els dies
+            habit.display_days = [
+                "0", "1", "2", "3", "4", "5", "6"
+            ]
+
     if request.method == "POST":
+
         new_habit_name = request.POST.get("new_habit")
         new_habit_icon = request.POST.get("new_habit_icon")
         new_habit_color = request.POST.get("new_habit_color")
+        new_habit_type = request.POST.get("new_habit_type", "quantity")
 
+        #crear habit personalitzat
         if new_habit_name:
+
+            new_habit_name = new_habit_name.strip()
+
+            habit_exists = Habit.objects.filter(
+                Q(user__isnull=True) | Q(user=user),
+                name__iexact=new_habit_name
+            ).exists()
+
+            if habit_exists:
+                messages.error(
+                    request,
+                    "Ja existeix un hàbit amb aquest nom"
+                )
+                return redirect("edit_habits")
 
             icon_path = f"habits/icons/custom/{new_habit_icon}_{new_habit_color}.png"
 
             Habit.objects.create(
                 name=new_habit_name,
                 icon=icon_path,
-                user=user
+                user=user,
+                habit_type=new_habit_type
             )
 
-            messages.success(request, "Hàbit creat correctament")
+            messages.success(
+                request,
+                "Hàbit creat correctament"
+            )
+
             return redirect("edit_habits")
-            
+
         selected = request.POST.getlist("habits")
 
         #convertir ids a enters
         selected = list(map(int, selected))
 
-        #eliminar si no estan marcats
+        #eliminar habits desmarcats
         for uh in user_habits:
             if uh.habit.id not in selected:
                 uh.delete()
 
-        #crear els marcats nous i actualitzar les metes
+        #crear o actualitzar habits
         for habit_id in selected:
+
             habit = get_object_or_404(
                 Habit.objects.filter(
                     Q(user__isnull=True) | Q(user=user)
@@ -231,16 +622,27 @@ def edit_habits(request):
                 id=habit_id
             )
 
-            uh, created = UserHabit.objects.get_or_create(
+            uh, _ = UserHabit.objects.get_or_create(
                 user=user,
                 habit=habit,
             )
 
-            #llegir el goal associat
-            goal_value = request.POST.get(f"goal_{habit_id}", "1")
+            #quantitat
+            goal_value = request.POST.get(
+                f"goal_{habit_id}",
+                "1"
+            )
 
-            #llegir la unitat associada
-            unit_value = request.POST.get(f"unit_{habit_id}", "unitats")
+            #unitat
+            unit_value = request.POST.get(
+                f"unit_{habit_id}",
+                "unitats"
+            )
+
+            #dies seleccionats
+            days_value = request.POST.getlist(
+                f"days_{habit_id}"
+            )
 
             try:
                 goal = int(goal_value)
@@ -258,10 +660,19 @@ def edit_habits(request):
             else:
                 uh.unit = "unitats"
 
+            #guardar dies
+            if days_value:
+                uh.days = ",".join(days_value)
+            else:
+                uh.days = "0,1,2,3,4,5,6"
+
             uh.save()
-            
-        #els canvis es desen i retorna al dashboard    
-        messages.success(request, "Canvis desats correctament")
+
+        messages.success(
+            request,
+            "Canvis desats correctament"
+        )
+
         return redirect("dashboard")
 
     return render(request, "habits/edit_habits.html", {
@@ -278,81 +689,146 @@ def update_habit(request, tracking_id, action):
         user_habit__user=request.user
     )
 
-    #si la acció es afegir i no es major que el valor del goal
+    #sumar progres
     if action == "add" and tracking.progress < tracking.user_habit.goal:
         tracking.progress += 1
 
-    #si es remove resta progres si el progrés es major que 0
+    #restar progres
     elif action == "remove" and tracking.progress > 0:
         tracking.progress -= 1
 
-    #guarda el tracking
     tracking.save()
 
     if request.GET.get("from") == "detail":
         return redirect("habit_detail", tracking_id=tracking_id)
 
-    #si no, torna al dashboard
     return redirect("dashboard")
 
 @never_cache
 @login_required
 def habit_detail(request, tracking_id):
-    tracking = get_object_or_404(HabitTracking, id=tracking_id, user_habit__user=request.user)
+
+    tracking = get_object_or_404(
+        HabitTracking,
+        id=tracking_id,
+        user_habit__user=request.user
+    )
 
     user_habit = tracking.user_habit
     habit_name = user_habit.habit.name
     progress = tracking.progress
-    goal = tracking.user_habit.goal if tracking.user_habit.goal > 0 else 1 
+
+    goal = (
+        tracking.user_habit.goal
+        if tracking.user_habit.goal > 0
+        else 1
+    )
 
     percentage = int((progress / goal) * 100)
+
     if percentage > 100:
         percentage = 100
 
+
+    #ultims 7 registres
     history = HabitTracking.objects.filter(
         user_habit=user_habit
-    ).order_by('-date')[:7]
+    ).order_by("-date")[:7]
 
-    #dies en què l'hàbit s'ha completat
+
+    #dies completats
     completed_dates = set(
         HabitTracking.objects.filter(
             user_habit=user_habit,
-            progress__gte=F('user_habit__goal')
-        ).values_list('date', flat=True)
+            progress__gte=F("user_habit__goal")
+        ).values_list("date", flat=True)
     )
 
-    #calcular la ratxa actual
+
+    #dies programats
+    scheduled_days = {
+        int(day)
+        for day in user_habit.days.split(",")
+        if day.strip()
+    }
+
+    #si no hi ha dies, usar tots
+    if not scheduled_days:
+        scheduled_days = {0, 1, 2, 3, 4, 5, 6}
+
+
+    #dia programat anterior
+    def previous_scheduled_day(day):
+
+        day -= timedelta(days=1)
+
+        while day.weekday() not in scheduled_days:
+            day -= timedelta(days=1)
+
+        return day
+
+
+    #ratxa actual
+
     today = date.today()
 
-    if today in completed_dates:
+    #si avui esta completat, començar avui
+    if (
+        today.weekday() in scheduled_days
+        and today in completed_dates
+    ):
         current_day = today
+
     else:
-        current_day = today - timedelta(days=1)
+        #si no, mirar l'ultim dia programat
+        current_day = previous_scheduled_day(today)
+
 
     streak = 0
 
     while current_day in completed_dates:
-        streak += 1
-        current_day -= timedelta(days=1)
 
-    #calcular la millor ratxa
+        streak += 1
+
+        current_day = previous_scheduled_day(
+            current_day
+        )
+
+
+    #millor ratxa
+
+    completed_scheduled_dates = sorted(
+        day
+        for day in completed_dates
+        if day.weekday() in scheduled_days
+    )
+
     best_streak = 0
     temporary_streak = 0
     previous_day = None
 
-    for completed_day in sorted(completed_dates):
 
-        if previous_day and completed_day == previous_day + timedelta(days=1):
-            temporary_streak += 1
-        else:
+    for completed_day in completed_scheduled_dates:
+
+        if previous_day is None:
+
             temporary_streak = 1
+
+        elif previous_scheduled_day(completed_day) == previous_day:
+
+            temporary_streak += 1
+
+        else:
+
+            temporary_streak = 1
+
 
         if temporary_streak > best_streak:
             best_streak = temporary_streak
 
         previous_day = completed_day
 
-    #retorna la pagina de habit_detail
+
     return render(request, "habits/habit_detail.html", {
         "tracking": tracking,
         "progress": progress,

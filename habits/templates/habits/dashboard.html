@@ -27,22 +27,31 @@
         <div class="habit-card">
 
             {% if t.user_habit.habit.name == "Hidratació" %}
-                <img src="{% static 'habits/icons/drop.png' %}" class="habit-icon">
+                <img src="{% static 'habits/icons/drop.png' %}"
+                     class="habit-icon"
+                     alt="Hidratació">
 
             {% elif t.user_habit.habit.name == "Alimentació" %}
-                <img src="{% static 'habits/icons/cutlery.png' %}" class="habit-icon">
+                <img src="{% static 'habits/icons/cutlery.png' %}"
+                     class="habit-icon"
+                     alt="Alimentació">
 
             {% elif t.user_habit.habit.name == "Exercici" %}
-                <img src="{% static 'habits/icons/dumbbell.png' %}" class="habit-icon">
+                <img src="{% static 'habits/icons/dumbbell.png' %}"
+                     class="habit-icon"
+                     alt="Exercici">
 
             {% elif t.user_habit.habit.name == "Descans" %}
-                <img src="{% static 'habits/icons/sleep-mode.png' %}" class="habit-icon">
+                <img src="{% static 'habits/icons/sleep-mode.png' %}"
+                     class="habit-icon"
+                     alt="Descans">
 
             {% else %}
 
                 {% if t.user_habit.habit.icon %}
                     <img src="{% static t.user_habit.habit.icon %}"
-                        class="habit-icon">
+                         class="habit-icon"
+                         alt="{{ t.user_habit.habit.name }}">
                 {% else %}
                     <div class="habit-icon habit-personalitzat">
                         {{ t.user_habit.habit.name|first|upper }}
@@ -51,37 +60,156 @@
 
             {% endif %}
 
+
             <h3>
                 <a href="{% url 'habit_detail' t.id %}">
                     {{ t.user_habit.habit.name }}
                 </a>
             </h3>
 
-            <p class="progress">
-                {{ t.progress }} / {{ t.user_habit.goal }} {{ t.user_habit.unit }}
-            </p>
 
-            <div class="progress-bar">
-                <div class="progress-fill" style="width: {{ t.percentage }}%;"></div>
-            </div>
+            {% if t.user_habit.habit.habit_type == "boolean" %}
 
-            {% if t.progress >= t.user_habit.goal %}
-                <p class="progress-p">
-                    Objectiu completat!
+                <p class="boolean-question">
+                    Has complert aquest hàbit avui?
                 </p>
+
+
+                <div class="boolean-buttons">
+
+                    <form method="POST"
+                          action="{% url 'set_habit_progress' t.id %}">
+
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="progress"
+                               value="1">
+
+                        <button type="submit"
+                                class="boolean-btn {% if t.progress == 1 %}selected{% endif %}">
+                            Sí
+                        </button>
+
+                    </form>
+
+
+                    <form method="POST"
+                          action="{% url 'set_habit_progress' t.id %}">
+
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="progress"
+                               value="0">
+
+                        <button type="submit"
+                                class="boolean-btn {% if t.progress == 0 %}selected{% endif %}">
+                            No
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                {% if t.progress == 1 %}
+
+                    <p class="progress-p">
+                        Hàbit completat avui!
+                    </p>
+
+                {% elif t.progress == 0 %}
+
+                    <p class="progress-message">
+                        Avui no s'ha completat.
+                    </p>
+
+                {% else %}
+
+                    <p class="progress-message">
+                        Encara no has indicat cap resposta.
+                    </p>
+
+                {% endif %}
+
+
+            {% else %}
+
+
+                <p class="progress">
+                    {{ t.progress }} / {{ t.user_habit.goal }} {{ t.user_habit.unit }}
+                    · {{ t.percentage }}%
+                </p>
+
+
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                         style="width: {{ t.percentage }}%;">
+                    </div>
+                </div>
+
+
+                {% if t.progress >= t.user_habit.goal %}
+
+                    <p class="progress-p">
+                        {{ t.motivational_message }}
+                    </p>
+
+                {% else %}
+
+                    <p class="progress-message">
+                        {{ t.motivational_message }}
+                    </p>
+
+                {% endif %}
+
+
+                <div class="controls">
+
+                    <a href="{% url 'update_habit' t.id 'remove' %}"
+                       class="btn-small remove-btn">
+
+                        <img src="{% static 'habits/icons/minus.png' %}"
+                             width="18"
+                             alt="Restar">
+
+                    </a>
+
+
+                    <form method="POST"
+                          action="{% url 'set_habit_progress' t.id %}"
+                          class="progress-form">
+
+                        {% csrf_token %}
+
+                        <input type="number"
+                               name="progress"
+                               value="{{ t.progress }}"
+                               min="0"
+                               max="{{ t.user_habit.goal }}"
+                               class="progress-input">
+
+                        <button type="submit" class="progress-save">
+                            Desar
+                        </button>
+
+                    </form>
+
+
+                    <a href="{% url 'update_habit' t.id 'add' %}"
+                       class="btn-small add-btn">
+
+                        <img src="{% static 'habits/icons/plus.png' %}"
+                             width="18"
+                             alt="Sumar">
+
+                    </a>
+
+                </div>
+
+
             {% endif %}
-
-            <div class="controls">
-
-                <a href="{% url 'update_habit' t.id 'remove' %}" class="btn-small remove-btn">
-                    <img src="{% static 'habits/icons/minus.png' %}" width="18">
-                </a>
-
-                <a href="{% url 'update_habit' t.id 'add' %}" class="btn-small add-btn">
-                    <img src="{% static 'habits/icons/plus.png' %}" width="18">
-                </a>
-
-            </div>
 
         </div>
 
@@ -90,45 +218,56 @@
     {% else %}
 
         <div class="sense-habits">
+
             <p>Encara no tens cap hàbit configurat</p>
 
             <a href="{% url 'edit_habits' %}" class="btn">
                 Afegeix hàbits
             </a>
+
         </div>
 
     {% endif %}
 
     </div>
 
+
     <div class="estadisticas">
 
-    <h2>Resum d'avui</h2>
+        <h2>Resum d'avui</h2>
 
-    <div class="resumen">
-        <div class="dato">
-            <h3>Hàbits completats</h3>
-            <p>{{ completed }}</p>
+        <div class="resumen">
+
+            <div class="dato">
+                <h3>Hàbits completats</h3>
+                <p>{{ completed }}</p>
+            </div>
+
+            <div class="dato">
+                <h3>Total d'hàbits</h3>
+                <p>{{ habit_trackings|length }}</p>
+            </div>
+
+            <div class="dato">
+                <h3>Percentatge</h3>
+
+                <p>
+                    {% if habit_trackings %}
+                        {% widthratio completed habit_trackings|length 100 %}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </p>
+
+            </div>
+
         </div>
 
-        <div class="dato">
-            <h3>Total d'hàbits</h3>
-            <p>{{ habit_trackings|length }}</p>
-        </div>
+        <a href="{% url 'estadistiques' %}" class="btn">
+            Veure estadístiques completes
+        </a>
 
-        <div class="dato">
-            <h3>Percentatge</h3>
-            <p>
-                {% widthratio completed habit_trackings|length 100 %}%
-            </p>
-        </div>
     </div>
-
-    <a href="{% url 'estadistiques' %}" class="btn">
-        Veure estadístiques completes
-    </a>
-
-</div>
 
 </div>
 

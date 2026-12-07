@@ -6,7 +6,7 @@
 
     <h1>Les teves estadístiques</h1>
 
-    <p>Consulta el progrés dels teus hàbits d'avui.</p>
+    <p>Consulta el progrés dels teus hàbits</p>
 
 
     <div class="estadistiques">
@@ -43,26 +43,36 @@
                         {{ t.user_habit.habit.name }}
                     </h3>
 
-                    <p>
-                        {{ t.progress }} / {{ t.user_habit.goal }}
-                    </p>
 
-                    {% if t.user_habit.goal > 0 %}
+                    {% if t.progress < 0 %}
 
-                        <div class="barra-estadistica">
+                        <p>Sense resposta</p>
+                        <p>Pendent</p>
 
-                            <div class="barra-estadistica-progres"
-                                 style="width: {% widthratio t.progress t.user_habit.goal 100 %}%;">
+                    {% else %}
+
+                        <p>
+                            {{ t.progress }} / {{ t.user_habit.goal }}
+                        </p>
+
+                        {% if t.user_habit.goal > 0 %}
+
+                            <div class="barra-estadistica">
+
+                                <div class="barra-estadistica-progres"
+                                     style="width: {% widthratio t.progress t.user_habit.goal 100 %}%;">
+                                </div>
+
                             </div>
 
-                        </div>
+                        {% endif %}
 
-                    {% endif %}
+                        {% if t.progress >= t.user_habit.goal %}
+                            <p>Objectiu completat!</p>
+                        {% else %}
+                            <p>En progrés</p>
+                        {% endif %}
 
-                    {% if t.progress >= t.user_habit.goal %}
-                        <p>Objectiu completat!</p>
-                    {% else %}
-                        <p>En progrés</p>
                     {% endif %}
 
                 </div>
@@ -71,91 +81,144 @@
 
         {% else %}
 
-            <p>No tens cap hàbit configurat.</p>
+            <p>No tens cap hàbit programat per avui.</p>
 
         {% endif %}
 
     </div>
 
+
     <div class="grafica-estadistiques">
 
-    <h2>Evolució dels últims 7 dies</h2>
+        <h2>Compliment diari dels últims 7 dies</h2>
 
-    <div class="grafica">
+        <p class="grafica-info">
+            Percentatge d'hàbits programats que has completat cada dia.
+        </p>
 
-        {% for day in history %}
+        <div class="grafica">
 
-            <div class="columna-grafica">
+            {% for day in history %}
 
-                <div class="barra-grafica {% if not day.has_data %}sense-dades{% endif %}">
+                <div class="columna-grafica">
 
-                    {% if day.has_data %}
+                    <div class="barra-grafica {% if not day.has_data %}sense-dades{% endif %}">
 
-                        <div class="nivell-grafica {% if day.percentage == 0 %}zero{% endif %}"
-                            style="height: {{ day.percentage }}%;">
-                        </div>
+                        {% if day.has_data %}
 
-                    {% endif %}
+                            <div class="nivell-grafica {% if day.percentage == 0 %}zero{% endif %}"
+                                 style="height: {{ day.percentage }}%;">
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <span class="percentatge-grafica">
+
+                        {% if day.has_data %}
+                            {{ day.percentage }}%
+                        {% else %}
+                            -
+                        {% endif %}
+
+                    </span>
+
+                    <span class="data-grafica">
+                        {{ day.date|date:"d/m" }}
+                    </span>
 
                 </div>
 
-                <span class="percentatge-grafica">
+            {% endfor %}
 
-                    {% if day.has_data %}
+        </div>
+
+
+        <div class="tendencia">
+
+            <h3>Tendència setmanal</h3>
+
+            <p>
+                Mitjana dels dies amb registre:
+                <strong>{{ current_average }}%</strong>
+            </p>
+
+            {% if previous_average != None %}
+
+                <p>
+                    7 dies anteriors:
+                    <strong>{{ previous_average }}%</strong>
+                </p>
+
+                {% if trend_difference > 0 %}
+
+                    <p class="trend-positive">
+                        Has millorat {{ trend_difference }} punts percentuals.
+                    </p>
+
+                {% elif trend_difference < 0 %}
+
+                    <p class="trend-negative">
+                        Has baixat {{ trend_difference|cut:"-" }} punts percentuals.
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        Mantens el mateix nivell de compliment.
+                    </p>
+
+                {% endif %}
+
+            {% else %}
+
+                <p class="trend-no-data">
+                    Encara no hi ha prou dades per comparar amb la setmana anterior.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <div class="historial">
+
+        <h2>Historial dels últims 7 dies</h2>
+
+        {% for day in history %}
+
+            <div class="dia-historial">
+
+                <strong>
+                    {{ day.date|date:"d/m/Y" }}
+                </strong>
+
+                {% if day.has_data %}
+
+                    <span>
+                        {{ day.completed }} de {{ day.total }} hàbits
+                    </span>
+
+                    <span>
                         {{ day.percentage }}%
-                    {% else %}
-                        -
-                    {% endif %}
+                    </span>
 
-                </span>
+                {% else %}
 
-                <span class="data-grafica">
-                    {{ day.date|date:"d/m" }}
-                </span>
+                    <span>
+                        Sense registre
+                    </span>
+
+                {% endif %}
 
             </div>
 
         {% endfor %}
 
     </div>
-
-</div>
-
-<div class="historial">
-
-    <h2>Historial dels últims 7 dies</h2>
-
-    {% for day in history %}
-
-        <div class="dia-historial">
-
-            <strong>
-                {{ day.date|date:"d/m/Y" }}
-            </strong>
-
-            {% if day.has_data %}
-
-                <span>
-                    {{ day.completed }} de {{ day.total }} hàbits
-                </span>
-
-                <span>
-                    {{ day.percentage }}%
-                </span>
-
-            {% else %}
-
-                <span>
-                    Sense registre
-                </span>
-
-            {% endif %}
-
-        </div>
-
-    {% endfor %}
-
-</div>
 
 </div>
 
