@@ -1521,9 +1521,11 @@ p.progress-p {
 
     /*nom ocupa tota la fila*/
 
-    .habit-check {
+    .habit-name-actions {
         grid-column: 1 / -1;
+    }
 
+    .habit-check {
         font-weight: 600;
     }
 
@@ -1644,7 +1646,6 @@ p.progress-p {
 }
 
 
-
 @media (max-width: 420px) {
 
     .habit-days {
@@ -1677,11 +1678,7 @@ p.progress-p {
         min-width: 0;
         box-sizing: border-box;
     }
-
-    .habit-check {
-        grid-column: 1 / -1;
-    }
-
+    
     .habit-days {
         grid-column: 1 / -1;
     }
