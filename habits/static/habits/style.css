@@ -1284,6 +1284,108 @@ p.progress-p {
     color: white;
 }
 
+/*selectors visuals*/
+
+.selector-iconas input,
+.selector-colores input,
+.habit-days input {
+    position: absolute;
+    opacity: 0;
+}
+
+
+/*dies*/
+
+.habit-days label {
+    padding: 7px 10px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.habit-days label:hover {
+    border-color: var(--primary);
+}
+
+.habit-days label:has(input:checked) {
+    border: 2px solid var(--primary);
+    background: #eef3ff;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+
+/*icones*/
+
+.selector-iconas label {
+    padding: 8px;
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.selector-iconas label:hover {
+    border-color: #aac3ff;
+}
+
+.selector-iconas label:has(input:checked) {
+    border-color: var(--primary);
+    background: #eef3ff;
+}
+
+
+/*colors*/
+
+.selector-colores label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.selector-colores label:hover {
+    border-color: #aac3ff;
+}
+
+.selector-colores label:has(input:checked) {
+    border-color: var(--primary);
+    background: #eef3ff;
+    font-weight: 600;
+}
+
+.selector-colores label::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid #aaa;
+}
+
+.selector-colores label:has(input[value="negro"])::before {
+    background: black;
+}
+
+.selector-colores label:has(input[value="azul"])::before {
+    background: #0044ff;
+}
+
+.selector-colores label:has(input[value="verde"])::before {
+    background: #2ecc71;
+}
+
+.selector-colores label:has(input[value="naranja"])::before {
+    background: #f39c12;
+}
+
 
 
 @media (max-width: 1050px) {
