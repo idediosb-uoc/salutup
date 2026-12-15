@@ -1192,17 +1192,17 @@ p.progress-p {
     margin: 8px 0;
 }
 
-.trend-positive {
+.millora-positiva {
     color: green;
     font-weight: 600;
 }
 
-.trend-negative {
+.millora-negativa {
     color: #c62828;
     font-weight: 600;
 }
 
-.trend-no-data {
+.no-millora {
     color: #666;
 }
 
@@ -1822,5 +1822,43 @@ p.progress-p {
         font-size: 10px;
         margin-top: 4px;
         white-space: nowrap;
+    }
+}
+
+@media (max-width: 300px) {
+
+    .main-header {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 8px;
+        gap: 4px;
+    }
+
+    .logo-img {
+        width: 70px;
+        max-width: 70px;
+        height: auto;
+        flex-shrink: 0;
+    }
+
+    .main-header .config-habits {
+        font-size: 13px;
+        padding: 6px 5px;
+        white-space: nowrap;
+        flex-shrink: 1;
+    }
+
+    .main-header .logout-btn {
+        width: 38px;
+        min-width: 38px;
+        padding: 4px;
+        flex-shrink: 0;
+    }
+
+    .main-header .logout-btn img {
+        width: 30px;
+        height: auto;
     }
 }

@@ -47,5 +47,13 @@ class HabitTracking(models.Model):
     date = models.DateField(auto_now_add=True)
     progress = models.IntegerField(default=0)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user_habit', 'date'],
+                name='unique_user_habit_date'
+            )
+        ]
+    
     def __str__(self):
         return f"{self.user_habit} - {self.progress}"

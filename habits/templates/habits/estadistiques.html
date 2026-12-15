@@ -153,14 +153,14 @@
 
                 {% if trend_difference > 0 %}
 
-                    <p class="trend-positive">
-                        Has millorat {{ trend_difference }} punts percentuals.
+                    <p class="millora-positiva">
+                        La teva mitjana ha pujat del {{ previous_average }}% al {{ current_average }}%.
                     </p>
 
                 {% elif trend_difference < 0 %}
 
-                    <p class="trend-negative">
-                        Has baixat {{ trend_difference|cut:"-" }} punts percentuals.
+                    <p class="millora-negativa">
+                        La teva mitjana ha baixat del {{ previous_average }}% al {{ current_average }}%
                     </p>
 
                 {% else %}
@@ -173,7 +173,7 @@
 
             {% else %}
 
-                <p class="trend-no-data">
+                <p class="no-millora">
                     Encara no hi ha prou dades per comparar amb la setmana anterior.
                 </p>
 
