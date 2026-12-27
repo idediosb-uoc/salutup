@@ -52,11 +52,12 @@
                     {% if h.user == request.user %}
 
                         <button type="submit"
-                                class="delete-habit-btn"
-                                formaction="{% url 'delete_habit' h.id %}"
-                                formmethod="POST">
-                            Eliminar
-                        </button>
+        class="delete-habit-btn"
+        formaction="{% url 'delete_habit' h.id %}"
+        formmethod="POST"
+        onclick="return confirm('Estàs segur que vols eliminar aquest hàbit? Aquesta acció no es pot desfer.');">
+    Eliminar
+</button>
 
                     {% endif %}
 
@@ -246,6 +247,69 @@
                          alt="Córrer">
                 </label>
 
+                                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="carrito">
+
+                    <img src="{% static 'habits/icons/custom/carrito_negro.png' %}"
+                         alt="Compres">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="gorro">
+
+                    <img src="{% static 'habits/icons/custom/gorro_negro.png' %}"
+                         alt="Estudis">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="hogar">
+
+                    <img src="{% static 'habits/icons/custom/hogar_negro.png' %}"
+                         alt="Llar">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="megafono">
+
+                    <img src="{% static 'habits/icons/custom/megafono_negro.png' %}"
+                         alt="Megàfon">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="sobre">
+
+                    <img src="{% static 'habits/icons/custom/sobre_negro.png' %}"
+                         alt="Correu">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="usuario">
+
+                    <img src="{% static 'habits/icons/custom/usuario_negro.png' %}"
+                         alt="Persona">
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_icon"
+                           value="usuarios">
+
+                    <img src="{% static 'habits/icons/custom/usuarios_negro.png' %}"
+                         alt="Grup">
+                </label>
+
             </div>
 
 
@@ -280,6 +344,20 @@
                            name="new_habit_color"
                            value="naranja">
                     Taronja
+                </label>
+
+                                <label>
+                    <input type="radio"
+                           name="new_habit_color"
+                           value="rojo">
+                    Vermell
+                </label>
+
+                <label>
+                    <input type="radio"
+                           name="new_habit_color"
+                           value="lila">
+                    Lila
                 </label>
 
             </div>

@@ -588,11 +588,20 @@ def edit_habits(request):
 
             icon_path = f"habits/icons/custom/{new_habit_icon}_{new_habit_color}.png"
 
-            Habit.objects.create(
-                name=new_habit_name,
-                icon=icon_path,
-                user=user,
-                habit_type=new_habit_type
+            new_habit = Habit.objects.create(
+            name=new_habit_name,
+            icon=icon_path,
+            user=user,
+            habit_type=new_habit_type
+            )
+
+            #activar habit personalitzat per defecte
+            UserHabit.objects.create(
+            user=user,
+            habit=new_habit,
+            goal=1,
+            unit="unitats",
+            days="0,1,2,3,4,5,6"
             )
 
             messages.success(
