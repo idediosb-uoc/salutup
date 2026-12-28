@@ -1,0 +1,100 @@
+{% extends 'habits/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="edit-habits">
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="afegir-habit">
+
+        <h2>Edita l'hàbit</h2>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <label for="habit_name">Nom de l'hàbit</label>
+
+            <input type="text"
+                   id="habit_name"
+                   name="habit_name"
+                   value="{{ habit.name }}"
+                   maxlength="100"
+                   required>
+
+            <h4>Escull una icona</h4>
+
+            <div class="selector-iconas">
+
+                {% for icon in icons %}
+
+                    <label>
+
+                        <input type="radio"
+                               name="habit_icon"
+                               value="{{ icon }}"
+                               {% if icon == current_icon %}checked{% endif %}
+                               required>
+
+                        {% with path="habits/icons/custom/"|add:icon|add:"_negro.png" %}
+                            <img src="{% static path %}"
+                                 alt="{{ icon }}">
+                        {% endwith %}
+
+                    </label>
+
+                {% endfor %}
+
+            </div>
+
+            <h4>Escull un color</h4>
+
+            <div class="selector-colores">
+
+                {% for color in colors %}
+
+                    <label>
+
+                        <input type="radio"
+                               name="habit_color"
+                               value="{{ color }}"
+                               {% if color == current_color %}checked{% endif %}
+                               required>
+
+                        {% if color == "negro" %}Negre
+                        {% elif color == "azul" %}Blau
+                        {% elif color == "verde" %}Verd
+                        {% elif color == "naranja" %}Taronja
+                        {% elif color == "rojo" %}Vermell
+                        {% elif color == "lila" %}Lila
+                        {% endif %}
+
+                    </label>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="submit" class="btn">
+                Desar canvis
+            </button>
+
+        </form>
+
+    </div>
+
+    <a href="{% url 'habit_detail' tracking.id %}" class="btn">
+        ← Torna
+    </a>
+
+</div>
+
+{% endblock %}

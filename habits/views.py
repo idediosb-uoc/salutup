@@ -57,6 +57,74 @@ def delete_habit(request, habit_id):
 
 #evita tornar enrere despres de tancar sessio
 
+@login_required
+def edit_habit(request, tracking_id):
+
+    tracking = get_object_or_404(
+        HabitTracking,
+        id=tracking_id,
+        user_habit__user=request.user,
+        user_habit__habit__user=request.user
+    )
+
+    habit = tracking.user_habit.habit
+
+    icons = [
+        "amor", "estrella", "libro", "loto",
+        "zapato", "sobre", "usuario", "usuarios",
+        "carrito", "gorro", "hogar", "megafono"
+    ]
+
+    colors = [
+        "negro", "azul", "verde",
+        "naranja", "rojo", "lila"
+    ]
+
+    #icona i color actuals de l'habit
+    current_icon = "amor"
+    current_color = "negro"
+
+    if habit.icon:
+        filename = habit.icon.split("/")[-1].replace(".png", "")
+        parts = filename.rsplit("_", 1)
+
+        if len(parts) == 2:
+            current_icon, current_color = parts
+
+    if request.method == "POST":
+
+        name = request.POST.get("habit_name", "").strip()
+        icon = request.POST.get("habit_icon")
+        color = request.POST.get("habit_color")
+
+        habit_exists = Habit.objects.filter(
+            Q(user__isnull=True) | Q(user=request.user),
+            name__iexact=name
+        ).exclude(id=habit.id).exists()
+
+        if not name or len(name) > 100:
+            messages.error(request, "Nom de l'hàbit incorrecte")
+        elif habit_exists:
+            messages.error(request, "Ja existeix un hàbit amb aquest nom")
+        elif icon not in icons or color not in colors:
+            messages.error(request, "Icona o color incorrectes")
+        else:
+            habit.name = name
+            habit.icon = f"habits/icons/custom/{icon}_{color}.png"
+            habit.save()
+
+            return redirect("habit_detail", tracking_id=tracking.id)
+
+    return render(request, "habits/edit_habit.html", {
+        "habit": habit,
+        "tracking": tracking,
+        "icons": icons,
+        "colors": colors,
+        "current_icon": current_icon,
+        "current_color": current_color,
+    })
+
+
 @never_cache
 @login_required
 def dashboard(request):

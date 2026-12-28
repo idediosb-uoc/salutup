@@ -18,6 +18,7 @@ urlpatterns = [
     path('estadistiques/', views.estadistiques, name='estadistiques'),
     path('contacte/', views.contacte, name='contacte'),
     path('habit/delete/<int:habit_id>/',views.delete_habit,name='delete_habit'),
+    path('habit/edit/<int:tracking_id>/', views.edit_habit, name='edit_habit'),
     
 ]
 

@@ -262,9 +262,15 @@
             ← Torna
         </a>
 
-        <a href="{% url 'edit_habits' %}" class="btn">
-            Edita l'hàbit
-        </a>
+        {% if tracking.user_habit.habit.user == request.user %}
+    <a href="{% url 'edit_habit' tracking.id %}" class="btn">
+        Edita l'hàbit
+    </a>
+{% else %}
+    <a href="{% url 'edit_habits' %}" class="btn">
+        Configura l'hàbit
+    </a>
+{% endif %}
 
     </div>
 
