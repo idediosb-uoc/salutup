@@ -44,7 +44,38 @@
                     </h3>
 
 
-                    {% if t.progress < 0 %}
+                    {% if t.user_habit.habit.habit_type == "maximum" %}
+
+                        <p>
+                            Límit diari: {{ t.user_habit.goal }}
+                            {{ t.user_habit.unit }}
+                        </p>
+
+                        {% if t.progress < 0 %}
+
+                            <p>Sense registre</p>
+                            <p>Pendent</p>
+
+                        {% else %}
+
+                            <p>
+                                Quantitat registrada: {{ t.progress }}
+                                {{ t.user_habit.unit }}
+                            </p>
+
+                            {% if t.progress <= t.user_habit.goal %}
+
+                                <p class="progress-p">Estàs dins del límit!</p>
+
+                            {% else %}
+
+                                <p class="trend-negative">Límit superat</p>
+
+                            {% endif %}
+
+                        {% endif %}
+
+                    {% elif t.progress < 0 %}
 
                         <p>Sense resposta</p>
                         <p>Pendent</p>

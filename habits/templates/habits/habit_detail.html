@@ -119,6 +119,41 @@
         {% endif %}
 
 
+    {% elif tracking.user_habit.habit.habit_type == "maximum" %}
+
+        <p>
+            Límit diari: {{ goal }} {{ tracking.user_habit.unit }}
+        </p>
+
+        {% if progress < 0 %}
+
+            <p class="progress-message">
+                Encara no has registrat cap quantitat.
+            </p>
+
+        {% else %}
+
+            <p>
+                Quantitat registrada: {{ progress }}
+                {{ tracking.user_habit.unit }}
+            </p>
+
+            {% if progress <= goal %}
+
+                <p class="progress-p">
+                    Estàs dins del límit!
+                </p>
+
+            {% else %}
+
+                <p class="trend-negative">
+                    Has superat el límit diari.
+                </p>
+
+            {% endif %}
+
+        {% endif %}
+
     {% else %}
 
         <p>

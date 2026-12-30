@@ -137,30 +137,67 @@
             {% else %}
 
 
-                <p class="progress">
-                    {{ t.progress }} / {{ t.user_habit.goal }} {{ t.user_habit.unit }}
-                    · {{ t.percentage }}%
-                </p>
+                {% if t.user_habit.habit.habit_type == "maximum" %}
 
-
-                <div class="progress-bar">
-                    <div class="progress-fill"
-                         style="width: {{ t.percentage }}%;">
-                    </div>
-                </div>
-
-
-                {% if t.progress >= t.user_habit.goal %}
-
-                    <p class="progress-p">
-                        {{ t.motivational_message }}
+                    <p class="progress">
+                        Límit diari: {{ t.user_habit.goal }} {{ t.user_habit.unit }}
                     </p>
+
+                    {% if t.progress < 0 %}
+
+                        <p class="progress-message">
+                            Encara no has registrat cap quantitat.
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            Quantitat registrada: {{ t.progress }}
+                            {{ t.user_habit.unit }}
+                        </p>
+
+                        {% if t.progress <= t.user_habit.goal %}
+
+                            <p class="progress-p">
+                                Estàs dins del límit!
+                            </p>
+
+                        {% else %}
+
+                            <p class="trend-negative">
+                                Has superat el límit diari.
+                            </p>
+
+                        {% endif %}
+
+                    {% endif %}
 
                 {% else %}
 
-                    <p class="progress-message">
-                        {{ t.motivational_message }}
+                    <p class="progress">
+                        {{ t.progress }} / {{ t.user_habit.goal }} {{ t.user_habit.unit }}
+                        · {{ t.percentage }}%
                     </p>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill"
+                            style="width: {{ t.percentage }}%;">
+                        </div>
+                    </div>
+
+                    {% if t.progress >= t.user_habit.goal %}
+
+                        <p class="progress-p">
+                            {{ t.motivational_message }}
+                        </p>
+
+                    {% else %}
+
+                        <p class="progress-message">
+                            {{ t.motivational_message }}
+                        </p>
+
+                    {% endif %}
 
                 {% endif %}
 
@@ -184,11 +221,17 @@
                         {% csrf_token %}
 
                         <input type="number"
-                               name="progress"
-                               value="{{ t.progress }}"
-                               min="0"
-                               max="{{ t.user_habit.goal }}"
-                               class="progress-input">
+                        name="progress"
+                        value="{% if t.progress >= 0 %}{{ t.progress }}{% endif %}"
+                        min="0"
+                        {% if t.user_habit.habit.habit_type != "maximum" %}
+                            max="{{ t.user_habit.goal }}"
+                        {% else %}
+                            max="2147483647"
+                        {% endif %}
+                        placeholder="0"
+                        class="progress-input"
+                        required>
 
                         <button type="submit" class="progress-save">
                             Desar

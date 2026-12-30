@@ -10,6 +10,30 @@ from django.contrib import messages
 from django.views.decorators.cache import never_cache
 import random
 
+#condicio per considerar un habit completat
+def completed_habit_filter():
+
+    return (
+        Q(
+            user_habit__habit__habit_type="maximum",
+            progress__gte=0,
+            progress__lte=F("user_habit__goal")
+        )
+        |
+        (
+            ~Q(user_habit__habit__habit_type="maximum")
+            & Q(progress__gte=F("user_habit__goal"))
+        )
+    )
+
+#comprovar si un registre esta completat
+def is_habit_completed(tracking):
+
+    if tracking.user_habit.habit.habit_type == "maximum":
+        return 0 <= tracking.progress <= tracking.user_habit.goal
+
+    return tracking.progress >= tracking.user_habit.goal
+
 def register_view(request):
     if request.method == "POST":
         form = UserCreationForm(request.POST)
@@ -154,7 +178,7 @@ def dashboard(request):
     #crear registres d'avui
     for uh in today_user_habits:
 
-        if uh.habit.habit_type == "boolean":
+        if uh.habit.habit_type in ["boolean", "maximum"]:
 
             HabitTracking.objects.get_or_create(
                 user_habit=uh,
@@ -192,7 +216,7 @@ def dashboard(request):
 
 
         #missatges pels habits de quantitat
-        if t.user_habit.habit.habit_type != "boolean":
+        if t.user_habit.habit.habit_type not in ["boolean", "maximum"]:
 
             if percentage == 0:
 
@@ -240,7 +264,7 @@ def dashboard(request):
 
     #habits completats avui
     completed = habit_trackings.filter(
-        progress__gte=F("user_habit__goal")
+        completed_habit_filter()
     ).count()
 
     return render(request, "habits/dashboard.html", {
@@ -359,8 +383,7 @@ def estadistiques(request):
             completed_day = sum(
                 1
                 for tracking in day_trackings
-                if tracking.progress
-                >= tracking.user_habit.goal
+                if is_habit_completed(tracking)
             )
 
             percentage_day = int(
@@ -521,7 +544,7 @@ def set_habit_progress(request, tracking_id):
 
     if request.method == "POST":
 
-        progress_value = request.POST.get("progress", "0")
+        progress_value = request.POST.get("progress", "")
 
         try:
             progress = int(progress_value)
@@ -531,8 +554,14 @@ def set_habit_progress(request, tracking_id):
                 progress = 0
 
             #evitar superar l'objectiu
-            if progress > tracking.user_habit.goal:
-                progress = tracking.user_habit.goal
+            #evitar superar l'objectiu en habits de minim
+            if tracking.user_habit.habit.habit_type != "maximum":
+
+                if progress > tracking.user_habit.goal:
+                    progress = tracking.user_habit.goal
+
+            else:
+                progress = min(progress, 2147483647)
 
             tracking.progress = progress
             tracking.save()
@@ -636,6 +665,10 @@ def edit_habits(request):
         new_habit_icon = request.POST.get("new_habit_icon")
         new_habit_color = request.POST.get("new_habit_color")
         new_habit_type = request.POST.get("new_habit_type", "quantity")
+
+        #validar el tipus d'habit
+        if new_habit_type not in ["quantity", "maximum", "boolean"]:
+            new_habit_type = "quantity"
 
         #crear habit personalitzat
         if new_habit_name:
@@ -766,9 +799,19 @@ def update_habit(request, tracking_id, action):
         user_habit__user=request.user
     )
 
+    habit_type = tracking.user_habit.habit.habit_type
+
     #sumar progres
-    if action == "add" and tracking.progress < tracking.user_habit.goal:
-        tracking.progress += 1
+    if action == "add":
+
+        if habit_type == "maximum":
+            tracking.progress = min(
+                max(0, tracking.progress) + 1,
+                2147483647
+            )
+
+        elif tracking.progress < tracking.user_habit.goal:
+            tracking.progress += 1
 
     #restar progres
     elif action == "remove" and tracking.progress > 0:
@@ -816,8 +859,8 @@ def habit_detail(request, tracking_id):
     #dies completats
     completed_dates = set(
         HabitTracking.objects.filter(
-            user_habit=user_habit,
-            progress__gte=F("user_habit__goal")
+            completed_habit_filter(),
+            user_habit=user_habit
         ).values_list("date", flat=True)
     )
 
